@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiPOA 2027 — Finanzas Personales</title>
+  <!-- Favicon SVG inline para evitar error 404 -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2310b981'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' dominant-baseline='middle' font-family='Arial, sans-serif' font-weight='bold' font-size='28' fill='white'%3EGs%3C/text%3E%3C/svg%3E" />
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Chart.js CDN para gráficos interactivos con tooltips -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Evitar zoom en inputs iOS */
+    @media (max-width: 640px) {
+      input, select, textarea { font-size: 16px !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200 overflow-x-hidden">
+
+  <!-- Contenedor principal -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- SIDEBAR (PC) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+      <div class="p-6 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-extrabold flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          Gs
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">MiPOA <span class="text-emerald-500">2027</span></h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Luis Giménez · Finanzas</p>
+        </div>
+      </div>
+
+      <div class="px-4 mb-4">
+        <button onclick="openMovementModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Nuevo movimiento
+        </button>
+      </div>
+
+      <nav class="flex-1 px-3 space-y-1">
+        <button data-nav="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          Resumen
+        </button>
+        <button data-nav="movimientos" onclick="navigate('movimientos')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+            Movimientos
+          </span>
+          <span id="sidebar-mov-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">0</span>
+        </button>
+        <button data-nav="poa" onclick="navigate('poa')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Presupuesto POA
+        </button>
+        <button data-nav="reto" onclick="navigate('reto')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Reto 52 Semanas
+          </span>
+          <span id="sidebar-reto-badge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-semibold">13/52</span>
+        </button>
+        <button data-nav="config" onclick="navigate('config')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Configuración & Sheets
+        </button>
+      </nav>
+
+      <!-- Estado de conexión en sidebar -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+        <div id="sidebar-sync-status" class="flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-amber-400">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Modo local (localStorage)</span>
+        </div>
+        <button onclick="toggleTheme()" class="w-full py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center justify-center gap-2 transition">
+          <span id="sidebar-theme-icon">🌙</span>
+          <span id="sidebar-theme-text">Modo Oscuro</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-8">
+
+      <!-- TOP BAR -->
+      <header class="sticky top-0 z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">
+            Gs
+          </div>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-xl font-bold tracking-tight truncate">Resumen financiero</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Control mensual en Guaraníes (PYG) · Base POA 2027</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Selector de Mes (visible en Dashboard y Movimientos) -->
+          <select id="global-month-select" onchange="changeMonth(this.value)" class="text-xs sm:text-sm font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 sm:px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+            <option value="2027-01">Enero 2027</option>
+            <option value="2027-02">Febrero 2027</option>
+            <option value="2027-03">Marzo 2027</option>
+            <option value="2027-04">Abril 2027</option>
+            <option value="2027-05">Mayo 2027</option>
+            <option value="2027-06">Junio 2027</option>
+            <option value="2027-07">Julio 2027</option>
+            <option value="2027-08">Agosto 2027</option>
+            <option value="2027-09">Septiembre 2027</option>
+            <option value="2027-10">Octubre 2027</option>
+            <option value="2027-11">Noviembre 2027</option>
+            <option value="2027-12">Diciembre 2027</option>
+          </select>
+
+          <button onclick="toggleTheme()" title="Cambiar tema" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-sm">
+            <span id="top-theme-icon">🌙</span>
+          </button>
+
+          <button onclick="openMovementModal()" class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Nuevo
+          </button>
+        </div>
+      </header>
+
+      <!-- MAIN VIEWS -->
+      <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-6">
+
+        <!-- Banner Modo Prueba (si no hay URL Sheets) -->
+        <div id="local-mode-banner" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-amber-800 dark:text-amber-200">
+            <svg class="w-5 h-5 shrink-0 text-amber-500 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span><strong>Modo prueba activo</strong> (guardado en <code>localStorage</code>). Conecta tu Google Sheet para respaldar tus datos en la nube.</span>
+          </div>
+          <button onclick="navigate('config')" class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition self-start sm:self-auto">
+            Conectar Google Sheets
+          </button>
+        </div>
+
+        <!-- ==================== VISTA 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="view-section space-y-6 fade-in">
+          <!-- 4 KPI CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- Balance -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Balance del mes</span>
+                <span class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                </span>
+              </div>
+              <p id="kpi-balance" class="text-2xl font-extrabold tracking-tight">Gs. 0</p>
+              <p id="kpi-balance-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Ingresos reales − Gastos reales</p>
+            </div>
+
+            <!-- Ingresos -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ingresos del mes</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                </span>
+              </div>
+              <p id="kpi-ingresos" class="text-2xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">Gs. 0</p>
+              <p id="kpi-ingresos-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Plan POA: Gs. 0</p>
+            </div>
+
+            <!-- Gastos -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gastos del mes</span>
+                <span class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center text-rose-600 dark:text-rose-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                </span>
+              </div>
+              <p id="kpi-gastos" class="text-2xl font-extrabold tracking-tight text-rose-600 dark:text-rose-400">Gs. 0</p>
+              <p id="kpi-gastos-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Plan POA: Gs. 0</p>
+            </div>
+
+            <!-- Reto 52 semanas -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Reto de Ahorro</span>
+                <span id="kpi-reto-weeks-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">13/52 sem.</span>
+              </div>
+              <p id="kpi-reto-pct" class="text-2xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">6,6%</p>
+              <p id="kpi-reto-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Gs. 546.000 de Gs. 8.268.000</p>
+            </div>
+          </div>
+
+          <!-- GRÁFICOS -->
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">Ingresos vs. Gastos (2027)</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Comparativa mensual de movimientos reales</p>
+                </div>
+              </div>
+              <div class="relative h-64 w-full">
+                <canvas id="chart-monthly"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+              <div class="mb-4">
+                <h3 class="font-bold text-sm sm:text-base">Gastos por categoría</h3>
+                <p id="donut-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Distribución real del mes</p>
+              </div>
+              <div class="relative h-48 w-full flex items-center justify-center">
+                <canvas id="chart-donut"></canvas>
+                <div id="donut-empty" class="hidden text-center text-xs text-slate-400">
+                  Sin gastos registrados en este mes.<br/>Mostrando distribución POA planificada.
+                </div>
+              </div>
+              <div id="donut-legend" class="mt-4 space-y-1.5 max-h-40 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- BARRAS POA VS REAL + WIDGETS -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Barras de progreso POA -->
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-bold text-sm sm:text-base">Planificado (POA) vs. Real</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Ejecución de gastos del mes seleccionado</p>
+                </div>
+                <button onclick="navigate('poa')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Editar POA →</button>
+              </div>
+              <div id="poa-progress-list" class="space-y-3.5"></div>
+            </div>
+
+            <!-- Columna derecha: Próxima semana del reto + Últimos movimientos -->
+            <div class="space-y-6">
+              <!-- Widget próxima semana -->
+              <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Próxima semana del reto</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-white/20 font-medium">52 Sem.</span>
+                </div>
+                <div id="widget-next-week-body"></div>
+              </div>
+
+              <!-- Últimos movimientos -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="font-bold text-sm">Últimos movimientos</h3>
+                  <button onclick="navigate('movimientos')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Ver todos</button>
+                </div>
+                <div id="widget-recent-movements" class="space-y-2.5 text-sm"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 2: MOVIMIENTOS ==================== -->
+        <section id="view-movimientos" class="view-section hidden space-y-5 fade-in">
+          <!-- Toolbar / Filtros -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openMovementModal()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  Nuevo movimiento
+                </button>
+                <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                  Exportar CSV
+                </button>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="loadSampleMovements()" class="text-xs font-medium text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  Cargar ejemplos
+                </button>
+                <button onclick="clearAllMovements()" class="text-xs font-medium text-rose-500 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition">
+                  Vaciar lista
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input id="filter-search" oninput="renderMovimientos()" type="text" placeholder="Buscar descripción o categoría..." class="lg:col-span-2 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <select id="filter-type" onchange="renderMovimientos()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Todos">Tipo: Todos</option>
+                <option value="Ingreso">Solo Ingresos</option>
+                <option value="Gasto">Solo Gastos</option>
+              </select>
+              <select id="filter-category" onchange="renderMovimientos()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Todas">Categoría: Todas</option>
+              </select>
+              <select id="filter-status" onchange="renderMovimientos()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="Todos">Estado: Todos</option>
+                <option value="Pagado">Pagado</option>
+                <option value="Pendiente">Pendiente</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tabla responsiva -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/40">
+                    <th class="py-3 px-4">Fecha</th>
+                    <th class="py-3 px-4">Tipo</th>
+                    <th class="py-3 px-4">Categoría</th>
+                    <th class="py-3 px-4">Descripción</th>
+                    <th class="py-3 px-4 text-right">Monto (Gs.)</th>
+                    <th class="py-3 px-4 text-center">Estado</th>
+                    <th class="py-3 px-4 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="movements-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+            <div id="movements-empty" class="hidden py-12 px-4 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              </div>
+              <p class="font-semibold text-sm text-slate-700 dark:text-slate-200">No hay movimientos registrados</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tu base está limpia y lista para cargar tus transacciones reales o subirla a Google Sheets.</p>
+              <button onclick="openMovementModal()" class="mt-4 inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+                + Cargar primer movimiento
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 3: PRESUPUESTO POA ==================== -->
+        <section id="view-poa" class="view-section hidden space-y-5 fade-in">
+          <!-- Selector de escenario de Horas Extras -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-base">Escenario de Horas Extras</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ajusta automáticamente el monto proyectado de Horas Extras (con descuento del 16% de jubilación).</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setHorasExtrasScenario('conservador')" id="btn-sc-conservador" class="sc-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">Conservador (70%)</button>
+              <button onclick="setHorasExtrasScenario('realista')" id="btn-sc-realista" class="sc-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">Realista (83%)</button>
+              <button onclick="setHorasExtrasScenario('optimista')" id="btn-sc-optimista" class="sc-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition">Optimista (100%)</button>
+            </div>
+          </div>
+
+          <!-- Resumen POA -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Ingresos POA</p>
+              <p id="poa-total-ingresos" class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">Gs. 0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Gastos POA</p>
+              <p id="poa-total-gastos" class="text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">Gs. 0</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Balance Proyectado Mensual</p>
+              <p id="poa-total-balance" class="text-xl font-extrabold mt-1">Gs. 0</p>
+            </div>
+          </div>
+
+          <!-- Tabla POA Editable -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-emerald-50/50 dark:bg-emerald-950/20">
+                <h4 class="font-bold text-sm text-emerald-800 dark:text-emerald-300">Ingresos Planificados</h4>
+                <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Editable en vivo</span>
+              </div>
+              <div id="poa-ingresos-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-rose-50/50 dark:bg-rose-950/20">
+                <h4 class="font-bold text-sm text-rose-800 dark:text-rose-300">Gastos Planificados</h4>
+                <span class="text-xs text-rose-600 dark:text-rose-400 font-medium">Editable en vivo</span>
+              </div>
+              <div id="poa-gastos-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VISTA 4: RETO 52 SEMANAS ==================== -->
+        <section id="view-reto" class="view-section hidden space-y-5 fade-in">
+          <!-- KPIs Reto -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Ahorrado</p>
+              <p id="reto-total-saved" class="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">Gs. 546.000</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Falta para la Meta</p>
+              <p id="reto-remaining" class="text-lg sm:text-xl font-extrabold mt-1">Gs. 7.722.000</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Progreso</p>
+              <p id="reto-progress-pct" class="text-lg sm:text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">6,6%</p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Racha Actual</p>
+              <p id="reto-streak" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">13 semanas</p>
+            </div>
+          </div>
+
+          <!-- Barra de progreso general + Modo Bolsa -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div>
+              <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                <span>Meta total 2027 (52 sábados)</span>
+                <span class="text-emerald-600 dark:text-emerald-400">Gs. 8.268.000</span>
+              </div>
+              <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="reto-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-300" style="width: 6.6%"></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="flex-1">
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Modo Bolsa (cubrir varias semanas en orden)</label>
+                <input id="bolsa-amount" oninput="formatInputMiles(this)" type="text" placeholder="Ej: 200.000" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <button onclick="applyModoBolsa()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer shrink-0">
+                Aplicar Modo Bolsa
+              </button>
+            </div>
+          </div>
+
+          <!-- Cuadrícula 52 semanas -->
+          <div id="reto-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-3"></div>
+        </section>
+
+        <!-- ==================== VISTA 5: CONFIGURACIÓN & SHEETS ==================== -->
+        <section id="view-config" class="view-section hidden space-y-6 fade-in">
+          <!-- Conexión Google Sheets -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base">Conexión con Google Sheets</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Pega la URL de tu Web App de Google Apps Script terminada en <code>/exec</code>.</p>
+              </div>
+              <span id="config-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 self-start">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Modo local
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="sheets-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button onclick="saveAndTestSheetsUrl()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer shrink-0">
+                Guardar & Probar
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 pt-2">
+              <button onclick="syncPullFromSheets()" class="inline-flex items-center gap-1.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl hover:opacity-90 transition cursor-pointer">
+                ↓ Sincronizar ahora (traer del Sheet)
+              </button>
+              <button onclick="syncPushToSheets()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                ↑ Subir datos locales a Sheets
+              </button>
+            </div>
+          </div>
+
+          <!-- Respaldos JSON -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="font-bold text-base">Respaldo Local (JSON)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Descarga una copia de seguridad completa de tus movimientos, POA y reto en tu dispositivo.</p>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button onclick="downloadBackupJSON()" class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition">
+                Descargar respaldo JSON
+              </button>
+              <label class="bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer">
+                Restaurar respaldo JSON
+                <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Guía paso a paso y Code.gs -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h3 class="font-bold text-base">Guía rápida y código Google Apps Script (<code>Code.gs</code>)</h3>
+            <ol class="list-decimal list-inside text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5">
+              <li>Abre tu hoja de cálculo <strong>MiPOA 2027</strong> en Google Sheets.</li>
+              <li>Ve a <strong>Extensiones → Apps Script</strong>, borra lo que haya y pega el código de abajo.</li>
+              <li>Guarda con <code>Ctrl + S</code> y haz clic en <strong>Implementar → Nueva implementación</strong>.</li>
+              <li>Elige tipo <strong>App web</strong>, <em>Ejecutar como: Yo</em> y <em>Usuarios con acceso: Cualquier usuario</em>.</li>
+              <li>Autoriza los permisos, copia la URL que termina en <strong><code>/exec</code></strong> y pégala arriba.</li>
+            </ol>
+
+            <div class="relative">
+              <button onclick="copyCodeGs()" class="absolute top-3 right-3 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">
+                Copiar código
+              </button>
+              <pre id="code-gs-block" class="bg-slate-950 text-emerald-300 text-xs p-4 rounded-xl overflow-x-auto max-h-80 leading-relaxed font-mono"></pre>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- NAVEGACIÓN INFERIOR MÓVIL -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 z-30 flex items-center justify-around py-2 px-1">
+      <button data-mnav="dashboard" onclick="navigate('dashboard')" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-xl">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Resumen
+      </button>
+      <button data-mnav="movimientos" onclick="navigate('movimientos')" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-xl">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+        Movimientos
+      </button>
+      <button onclick="openMovementModal()" aria-label="Nuevo movimiento" class="-mt-6 w-12 h-12 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 flex items-center justify-center active:scale-95 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      </button>
+      <button data-mnav="reto" onclick="navigate('reto')" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-xl">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Reto
+      </button>
+      <button data-mnav="config" onclick="navigate('config')" class="mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-xl">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Config
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: NUEVO / EDITAR MOVIMIENTO -->
+  <div id="movement-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-md overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-base">Nuevo movimiento</h3>
+        <button onclick="closeMovementModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="saveMovement(event)" class="p-5 space-y-4">
+        <input type="hidden" id="mov-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Tipo</label>
+            <select id="mov-tipo" onchange="populateModalCategories()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Gasto">Gasto</option>
+              <option value="Ingreso">Ingreso</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Fecha</label>
+            <input id="mov-fecha" type="date" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Categoría</label>
+          <select id="mov-categoria" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Descripción</label>
+          <input id="mov-descripcion" type="text" required placeholder="Ej: Supermercado, Salario enero..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Monto (Gs.)</label>
+            <input id="mov-monto" type="text" required oninput="formatInputMiles(this)" placeholder="0" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Estado</label>
+            <select id="mov-estado" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Pagado">Pagado</option>
+              <option value="Pendiente">Pendiente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeMovementModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION (con Deshacer opcional) -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-3 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl">
+    <span id="toast-msg">Guardado</span>
+    <button id="toast-undo-btn" class="hidden font-bold text-emerald-400 dark:text-emerald-600 hover:underline cursor-pointer">Deshacer</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS SEMILLA REALES (POA 2027 - LUIS GIMÉNEZ) Y CODE.GS
+    // =========================================================================
+    const STORAGE_KEY = 'mipoa_2027_state_v1';
+    const THEME_KEY = 'mipoa_2027_theme';
+
+    const MONTH_NAMES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    const DEFAULT_POA = [
+      // Ingresos
+      { categoria: 'Salario', monto: 3044000, tipo: 'Ingreso' },
+      { categoria: 'Bonificación', monto: 913200, tipo: 'Ingreso' },
+      { categoria: 'Horas Extras', monto: 606365, tipo: 'Ingreso' }, // Base realista 83% neto
+      { categoria: 'Viáticos / otros ingresos', monto: 0, tipo: 'Ingreso' },
+      // Gastos
+      { categoria: 'Jubilación (16%)', monto: 633152, tipo: 'Gasto' },
+      { categoria: 'Plan', monto: 244550, tipo: 'Gasto' },
+      { categoria: 'Agustina', monto: 1000000, tipo: 'Gasto' },
+      { categoria: 'BNF', monto: 350000, tipo: 'Gasto' },
+      { categoria: 'Comida', monto: 400000, tipo: 'Gasto' },
+      { categoria: 'Pasaje', monto: 200000, tipo: 'Gasto' },
+      { categoria: 'Otros gastos', monto: 100000, tipo: 'Gasto' },
+      { categoria: 'Imprevistos', monto: 100000, tipo: 'Gasto' },
+      { categoria: 'Reto de Ahorro', monto: 336000, tipo: 'Gasto' }
+    ];
+
+    // Base de Horas Extras bruta de referencia para escenarios (con 16% desc. jubilación)
+    const HE_BASE_BRUTA = 869750; // 83% * 0.84 ≈ 606.365
+
+    // Generar 52 sábados desde 09/01/2027 hasta 01/01/2028
+    // Progresión lineal * Gs. 6.000 => suma 1..52 = 1378 * 6000 = Gs. 8.268.000 exactos
+    // Semanas 1..13 = 91 * 6000 = Gs. 546.000 exactos
+    function generateDefaultReto() {
+      const weeks = [];
+      const startDate = new Date(2027, 0, 9); // 09/01/2027 (Sábado)
+      for (let i = 1; i <= 52; i++) {
+        const d = new Date(startDate);
+        d.setDate(startDate.getDate() + (i - 1) * 7);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        weeks.push({
+          nro: i,
+          fechaProgramada: dateStr,
+          monto: i * 6000,
+          estado: i <= 13 ? 'Completado' : 'Pendiente',
+          fechaCumplimiento: i <= 13 ? dateStr : ''
+        });
+      }
+      return weeks;
+    }
+
+    const CODE_GS_CONTENT = `// ============================================================
+// MiPOA 2027 - Google Apps Script (Web App API)
+// Pegar en: Google Sheets -> Extensiones -> Apps Script
+// ============================================================
+const SHEETS = {
+  MOV: 'Movimientos',
+  POA: 'POA_Presupuesto',
+  RETO: 'Reto_Ahorro'
+};
+
+function ensureSheets_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const defs = [
+    { name: SHEETS.MOV, headers: ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', 'Estado'] },
+    { name: SHEETS.POA, headers: ['Categoría', 'Presupuesto Mensual Planificado', 'Tipo'] },
+    { name: SHEETS.RETO, headers: ['Nro', 'Monto Objetivo', 'Estado', 'Fecha de cumplimiento'] }
+  ];
+  defs.forEach(d => {
+    let sh = ss.getSheetByName(d.name);
+    if (!sh) {
+      sh = ss.insertSheet(d.name);
+      sh.appendRow(d.headers);
+    } else if (sh.getLastRow() === 0) {
+      sh.appendRow(d.headers);
+    }
+  });
+  return ss;
+}
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  try {
+    const ss = ensureSheets_();
+    const movSh = ss.getSheetByName(SHEETS.MOV);
+    const poaSh = ss.getSheetByName(SHEETS.POA);
+    const retoSh = ss.getSheetByName(SHEETS.RETO);
+
+    const movRows = movSh.getDataRange().getValues().slice(1).filter(r => r[0] || r[3]);
+    const poaRows = poaSh.getDataRange().getValues().slice(1).filter(r => r[0]);
+    const retoRows = retoSh.getDataRange().getValues().slice(1).filter(r => r[0]);
+
+    return jsonOut_({
+      ok: true,
+      movimientos: movRows.map((r, i) => ({
+        id: 'sh-' + (i + 1),
+        fecha: r[0] instanceof Date ? Utilities.formatDate(r[0], 'America/Asuncion', 'yyyy-MM-dd') : String(r[0]),
+        tipo: String(r[1]),
+        categoria: String(r[2]),
+        descripcion: String(r[3]),
+        monto: Number(r[4]) || 0,
+        estado: String(r[5] || 'Pagado')
+      })),
+      poa: poaRows.map(r => ({
+        categoria: String(r[0]),
+        monto: Number(r[1]) || 0,
+        tipo: String(r[2])
+      })),
+      reto: retoRows.map(r => ({
+        nro: Number(r[0]),
+        monto: Number(r[1]) || 0,
+        estado: String(r[2] || 'Pendiente'),
+        fechaCumplimiento: r[3] instanceof Date ? Utilities.formatDate(r[3], 'America/Asuncion', 'yyyy-MM-dd') : String(r[3] || '')
+      }))
+    });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
+  }
+}
+
+function doPost(e) {
+  try {
+    const ss = ensureSheets_();
+    const data = JSON.parse(e.postData.contents || '{}');
+
+    if (Array.isArray(data.movimientos)) {
+      const sh = ss.getSheetByName(SHEETS.MOV);
+      sh.clearContents();
+      sh.appendRow(['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', 'Estado']);
+      data.movimientos.forEach(m => {
+        sh.appendRow([m.fecha, m.tipo, m.categoria, m.descripcion, Number(m.monto) || 0, m.estado]);
+      });
+    }
+
+    if (Array.isArray(data.poa)) {
+      const sh = ss.getSheetByName(SHEETS.POA);
+      sh.clearContents();
+      sh.appendRow(['Categoría', 'Presupuesto Mensual Planificado', 'Tipo']);
+      data.poa.forEach(p => {
+        sh.appendRow([p.categoria, Number(p.monto) || 0, p.tipo]);
+      });
+    }
+
+    if (Array.isArray(data.reto)) {
+      const sh = ss.getSheetByName(SHEETS.RETO);
+      sh.clearContents();
+      sh.appendRow(['Nro', 'Monto Objetivo', 'Estado', 'Fecha de cumplimiento']);
+      data.reto.forEach(r => {
+        sh.appendRow([r.nro, Number(r.monto) || 0, r.estado, r.fechaCumplimiento || '']);
+      });
+    }
+
+    return jsonOut_({ ok: true, message: 'Datos sincronizados correctamente' });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
+  }
+}`;
+
+    // =========================================================================
+    // 2. ESTADO REACTIVO Y UTILIDADES
+    // =========================================================================
+    let state = {
+      currentMonth: '2027-01',
+      sheetsUrl: '',
+      heScenario: 'realista',
+      movimientos: [], // Inicia limpio (0 movimientos de prueba)
+      poa: JSON.parse(JSON.stringify(DEFAULT_POA)),
+      reto: generateDefaultReto()
+    };
+
+    let lastDeletedMovement = null;
+    let monthlyChart = null;
+    let donutChart = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            currentMonth: parsed.currentMonth || '2027-01',
+            sheetsUrl: parsed.sheetsUrl || '',
+            heScenario: parsed.heScenario || 'realista',
+            movimientos: Array.isArray(parsed.movimientos) ? parsed.movimientos : [],
+            poa: Array.isArray(parsed.poa) && parsed.poa.length ? parsed.poa : JSON.parse(JSON.stringify(DEFAULT_POA)),
+            reto: Array.isArray(parsed.reto) && parsed.reto.length === 52 ? parsed.reto : generateDefaultReto()
+          };
+        }
+      } catch (e) {
+        console.warn('Error cargando estado local:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Error guardando estado local:', e);
+      }
+      updateBadges();
+    }
+
+    function formatGs(n) {
+      const val = Math.round(Number(n) || 0);
+      const sign = val < 0 ? '-' : '';
+      return sign + 'Gs. ' + Math.abs(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function parseGs(str) {
+      if (typeof str === 'number') return str;
+      const digits = String(str || '').replace(/[^\d]/g, '');
+      return Number(digits) || 0;
+    }
+
+    function formatInputMiles(el) {
+      const raw = el.value.replace(/[^\d]/g, '');
+      if (!raw) { el.value = ''; return; }
+      el.value = raw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '-';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, onUndo = null) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const undoBtn = document.getElementById('toast-undo-btn');
+      msgEl.textContent = msg;
+      if (onUndo) {
+        undoBtn.classList.remove('hidden');
+        undoBtn.onclick = () => {
+          onUndo();
+          toast.classList.add('hidden');
+          toast.classList.remove('flex');
+        };
+      } else {
+        undoBtn.classList.add('hidden');
+      }
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, onUndo ? 5000 : 2800);
+    }
+
+    // =========================================================================
+    // 3. TEMA CLARO / OSCURO
+    // =========================================================================
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('top-theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('sidebar-theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('sidebar-theme-text').textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+      localStorage.setItem(THEME_KEY, theme);
+      if (monthlyChart || donutChart) renderDashboardCharts();
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN
+    // =========================================================================
+    const VIEW_TITLES = {
+      dashboard: ['Resumen financiero', 'Control mensual en Guaraníes (PYG) · Base POA 2027'],
+      movimientos: ['Movimientos', 'Registro detallado de ingresos y gastos'],
+      poa: ['Presupuesto POA', 'Planificación mensual base editable (Gs.)'],
+      reto: ['Reto 52 Semanas', '09/01/2027 al 01/01/2028 · Meta Gs. 8.268.000'],
+      config: ['Configuración & Sheets', 'Sincronización con Google Apps Script y respaldos']
+    };
+
+    function navigate(view) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('view-' + view);
+      if (target) target.classList.remove('hidden');
+
+      const [title, sub] = VIEW_TITLES[view] || VIEW_TITLES.dashboard;
+      document.getElementById('page-title').textContent = title;
+      document.getElementById('page-subtitle').textContent = sub;
+
+      // Active states sidebar
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === view;
+        btn.className = `nav-btn w-full flex items-center ${btn.dataset.nav === 'movimientos' || btn.dataset.nav === 'reto' ? 'justify-between' : 'gap-3'} px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+          active
+            ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+
+      // Active states mobile bottom nav
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === view;
+        btn.className = `mnav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium px-2 py-1 rounded-xl transition ${
+          active ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'movimientos') renderMovimientos();
+      if (view === 'poa') renderPOA();
+      if (view === 'reto') renderReto();
+      if (view === 'config') renderConfig();
+    }
+
+    function changeMonth(val) {
+      state.currentMonth = val;
+      saveState();
+      renderDashboard();
+      renderMovimientos();
+    }
+
+    function updateBadges() {
+      document.getElementById('sidebar-mov-count').textContent = state.movimientos.length;
+      const done = state.reto.filter(r => r.estado === 'Completado').length;
+      document.getElementById('sidebar-reto-badge').textContent = `${done}/52`;
+
+      const hasUrl = Boolean(state.sheetsUrl && state.sheetsUrl.trim().endsWith('/exec'));
+      const banner = document.getElementById('local-mode-banner');
+      banner.classList.toggle('hidden', hasUrl);
+
+      const sStatus = document.getElementById('sidebar-sync-status');
+      const cBadge = document.getElementById('config-status-badge');
+      if (hasUrl) {
+        sStatus.className = 'flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400';
+        sStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Google Sheets conectado</span>';
+        cBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 self-start';
+        cBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Conectado';
+      } else {
+        sStatus.className = 'flex items-center gap-2 text-xs font-medium text-amber-600 dark:text-amber-400';
+        sStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Modo local (localStorage)</span>';
+        cBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 self-start';
+        cBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span> Modo local';
+      }
+    }
+
+    // =========================================================================
+    // 5. DASHBOARD
+    // =========================================================================
+    function getRetoStats() {
+      const done = state.reto.filter(r => r.estado === 'Completado');
+      const saved = done.reduce((acc, r) => acc + r.monto, 0);
+      const totalGoal = state.reto.reduce((acc, r) => acc + r.monto, 0);
+      const pct = totalGoal > 0 ? (saved / totalGoal) * 100 : 0;
+      let streak = 0;
+      for (let i = 0; i < state.reto.length; i++) {
+        if (state.reto[i].estado === 'Completado') streak++;
+        else break;
+      }
+      return { doneCount: done.length, saved, remaining: totalGoal - saved, totalGoal, pct, streak };
+    }
+
+    function renderDashboard() {
+      const monthMovs = state.movimientos.filter(m => m.fecha && m.fecha.startsWith(state.currentMonth));
+      const realIng = monthMovs.filter(m => m.tipo === 'Ingreso').reduce((a, b) => a + b.monto, 0);
+      const realGas = monthMovs.filter(m => m.tipo === 'Gasto').reduce((a, b) => a + b.monto, 0);
+      const balance = realIng - realGas;
+
+      const poaIng = state.poa.filter(p => p.tipo === 'Ingreso').reduce((a, b) => a + b.monto, 0);
+      const poaGas = state.poa.filter(p => p.tipo === 'Gasto').reduce((a, b) => a + b.monto, 0);
+
+      const reto = getRetoStats();
+
+      document.getElementById('kpi-balance').textContent = formatGs(balance);
+      document.getElementById('kpi-balance').className = `text-2xl font-extrabold tracking-tight ${balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById('kpi-balance-sub').textContent = monthMovs.length === 0 ? 'Sin movimientos aún este mes' : `${monthMovs.length} movimientos en el mes`;
+
+      document.getElementById('kpi-ingresos').textContent = formatGs(realIng);
+      document.getElementById('kpi-ingresos-sub').textContent = `Plan POA: ${formatGs(poaIng)}`;
+
+      document.getElementById('kpi-gastos').textContent = formatGs(realGas);
+      document.getElementById('kpi-gastos-sub').textContent = `Plan POA: ${formatGs(poaGas)}`;
+
+      document.getElementById('kpi-reto-weeks-badge').textContent = `${reto.doneCount}/52 sem.`;
+      document.getElementById('kpi-reto-pct').textContent = reto.pct.toFixed(1).replace('.', ',') + '%';
+      document.getElementById('kpi-reto-sub').textContent = `${formatGs(reto.saved)} de ${formatGs(reto.totalGoal)}`;
+
+      // Barras POA vs Real
+      const poaList = document.getElementById('poa-progress-list');
+      const gastosPOA = state.poa.filter(p => p.tipo === 'Gasto');
+      poaList.innerHTML = gastosPOA.map(p => {
+        const spent = monthMovs
+          .filter(m => m.tipo === 'Gasto' && m.categoria === p.categoria)
+          .reduce((a, b) => a + b.monto, 0);
+        const pct = p.monto > 0 ? (spent / p.monto) * 100 : (spent > 0 ? 100 : 0);
+        const barColor = pct > 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+        const textColor = pct > 100 ? 'text-rose-600 dark:text-rose-400' : pct >= 80 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400';
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold">${p.categoria}</span>
+              <span class="text-slate-500 dark:text-slate-400">
+                <strong class="text-slate-800 dark:text-slate-100">${formatGs(spent)}</strong> / ${formatGs(p.monto)}
+                <span class="ml-1 font-bold ${textColor}">(${Math.round(pct)}%)</span>
+              </span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${Math.min(pct, 100)}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Widget próxima semana del reto
+      const nextWeek = state.reto.find(r => r.estado === 'Pendiente');
+      const nextBody = document.getElementById('widget-next-week-body');
+      if (nextWeek) {
+        nextBody.innerHTML = `
+          <p class="text-2xl font-extrabold mt-1">Semana ${nextWeek.nro}</p>
+          <p class="text-sm text-emerald-100 mt-0.5">${formatDateShort(nextWeek.fechaProgramada)} · <strong>${formatGs(nextWeek.monto)}</strong></p>
+          <button onclick="toggleRetoWeek(${nextWeek.nro})" class="mt-4 w-full py-2 px-4 rounded-xl bg-white text-emerald-700 font-bold text-xs hover:bg-emerald-50 transition cursor-pointer shadow-sm">
+            ✓ Marcar como completada
+          </button>`;
+      } else {
+        nextBody.innerHTML = `<p class="text-xl font-extrabold mt-2">🎉 ¡Meta completada!</p><p class="text-xs text-emerald-100 mt-1">Completaste las 52 semanas.</p>`;
+      }
+
+      // Últimos movimientos
+      const recentEl = document.getElementById('widget-recent-movements');
+      const recent = [...state.movimientos].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4);
+      if (recent.length === 0) {
+        recentEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aún no hay movimientos registrados.</p>`;
+      } else {
+        recentEl.innerHTML = recent.map(m => `
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-medium text-xs truncate">${m.descripcion}</p>
+              <p class="text-[11px] text-slate-400">${m.categoria} · ${formatDateShort(m.fecha)}</p>
+            </div>
+            <span class="text-xs font-bold shrink-0 ${m.tipo === 'Ingreso' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${m.tipo === 'Ingreso' ? '+' : '-'}${formatGs(m.monto)}
+            </span>
+          </div>`).join('');
+      }
+
+      renderDashboardCharts();
+    }
+
+    function renderDashboardCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)';
+
+      // 1. Gráfico mensual Ingresos vs Gastos
+      const monthlyIng = Array(12).fill(0);
+      const monthlyGas = Array(12).fill(0);
+      state.movimientos.forEach(m => {
+        if (m.fecha && m.fecha.startsWith('2027-')) {
+          const idx = parseInt(m.fecha.split('-')[1], 10) - 1;
+          if (idx >= 0 && idx < 12) {
+            if (m.tipo === 'Ingreso') monthlyIng[idx] += m.monto;
+            else monthlyGas[idx] += m.monto;
+          }
+        }
+      });
+
+      const ctxM = document.getElementById('chart-monthly').getContext('2d');
+      if (monthlyChart) monthlyChart.destroy();
+      monthlyChart = new Chart(ctxM, {
+        type: 'bar',
+        data: {
+          labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+          datasets: [
+            { label: 'Ingresos', data: monthlyIng, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 20 },
+            { label: 'Gastos', data: monthlyGas, backgroundColor: '#f43f5e', borderRadius: 6, maxBarThickness: 20 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, boxWidth: 12, font: { family: 'Inter', size: 11 } } },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.dataset.label}: ${formatGs(ctx.raw)}` }
+            }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+            y: {
+              ticks: {
+                color: textColor,
+                font: { size: 10 },
+                callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'M' : v >= 1000 ? (v / 1000) + 'k' : v
+              },
+              grid: { color: gridColor }
+            }
+          }
+        }
+      });
+
+      // 2. Gráfico Dona Gastos por Categoría
+      const monthMovs = state.movimientos.filter(m => m.fecha && m.fecha.startsWith(state.currentMonth) && m.tipo === 'Gasto');
+      const map = {};
+      if (monthMovs.length > 0) {
+        document.getElementById('donut-subtitle').textContent = 'Distribución real del mes';
+        monthMovs.forEach(m => { map[m.categoria] = (map[m.categoria] || 0) + m.monto; });
+      } else {
+        document.getElementById('donut-subtitle').textContent = 'Sin gastos reales (mostrando plan POA)';
+        state.poa.filter(p => p.tipo === 'Gasto' && p.monto > 0).forEach(p => { map[p.categoria] = p.monto; });
+      }
+
+      const labels = Object.keys(map);
+      const values = Object.values(map);
+      const total = values.reduce((a, b) => a + b, 0);
+      const palette = ['#10b981', '#6366f1', '#f43f5e', '#f59e0b', '#06b6d4', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+
+      const ctxD = document.getElementById('chart-donut').getContext('2d');
+      if (donutChart) donutChart.destroy();
+      donutChart = new Chart(ctxD, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: values, backgroundColor: palette.slice(0, labels.length), borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: { label: ctx => `${ctx.label}: ${formatGs(ctx.raw)} (${total ? Math.round((ctx.raw / total) * 100) : 0}%)` }
+            }
+          }
+        }
+      });
+
+      document.getElementById('donut-legend').innerHTML = labels.map((l, i) => {
+        const pct = total ? Math.round((values[i] / total) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[i % palette.length]}"></span>
+              <span class="truncate text-slate-600 dark:text-slate-300">${l}</span>
+            </span>
+            <span class="font-semibold shrink-0">${pct}%</span>
+          </div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. MOVIMIENTOS (CRUD + FILTROS + CSV)
+    // =========================================================================
+    function populateFilterCategories() {
+      const sel = document.getElementById('filter-category');
+      const current = sel.value;
+      const cats = [...new Set(state.poa.map(p => p.categoria))];
+      sel.innerHTML = `<option value="Todas">Categoría: Todas</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (cats.includes(current)) sel.value = current;
+    }
+
+    function renderMovimientos() {
+      populateFilterCategories();
+      const q = (document.getElementById('filter-search').value || '').toLowerCase();
+      const tipo = document.getElementById('filter-type').value;
+      const cat = document.getElementById('filter-category').value;
+      const est = document.getElementById('filter-status').value;
+
+      const filtered = state.movimientos
+        .filter(m => m.fecha && m.fecha.startsWith(state.currentMonth))
+        .filter(m => tipo === 'Todos' || m.tipo === tipo)
+        .filter(m => cat === 'Todas' || m.categoria === cat)
+        .filter(m => est === 'Todos' || m.estado === est)
+        .filter(m => !q || m.descripcion.toLowerCase().includes(q) || m.categoria.toLowerCase().includes(q))
+        .sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+      const tbody = document.getElementById('movements-tbody');
+      const empty = document.getElementById('movements-empty');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(m => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3 px-4 whitespace-nowrap text-xs">${formatDateShort(m.fecha)}</td>
+          <td class="py-3 px-4">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${m.tipo === 'Ingreso' ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'}">${m.tipo}</span>
+          </td>
+          <td class="py-3 px-4 text-xs font-medium">${m.categoria}</td>
+          <td class="py-3 px-4 text-xs">${m.descripcion}</td>
+          <td class="py-3 px-4 text-right font-bold text-xs whitespace-nowrap ${m.tipo === 'Ingreso' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+            ${m.tipo === 'Ingreso' ? '+' : '-'}${formatGs(m.monto)}
+          </td>
+          <td class="py-3 px-4 text-center">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${m.estado === 'Pagado' ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300' : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'}">${m.estado}</span>
+          </td>
+          <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+            <button onclick="editMovement('${m.id}')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline px-1.5">Editar</button>
+            <button onclick="deleteMovement('${m.id}')" class="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline px-1.5">Eliminar</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openMovementModal(editObj = null) {
+      const modal = document.getElementById('movement-modal');
+      document.getElementById('modal-title').textContent = editObj ? 'Editar movimiento' : 'Nuevo movimiento';
+      document.getElementById('mov-id').value = editObj ? editObj.id : '';
+      document.getElementById('mov-tipo').value = editObj ? editObj.tipo : 'Gasto';
+      populateModalCategories(editObj ? editObj.categoria : null);
+      document.getElementById('mov-fecha').value = editObj ? editObj.fecha : `${state.currentMonth}-15`;
+      document.getElementById('mov-descripcion').value = editObj ? editObj.descripcion : '';
+      document.getElementById('mov-monto').value = editObj ? String(editObj.monto).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+      document.getElementById('mov-estado').value = editObj ? editObj.estado : 'Pagado';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMovementModal() {
+      const modal = document.getElementById('movement-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function populateModalCategories(selected = null) {
+      const tipo = document.getElementById('mov-tipo').value;
+      const cats = state.poa.filter(p => p.tipo === tipo).map(p => p.categoria);
+      const sel = document.getElementById('mov-categoria');
+      sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (selected && cats.includes(selected)) sel.value = selected;
+    }
+
+    function saveMovement(e) {
+      e.preventDefault();
+      const id = document.getElementById('mov-id').value;
+      const obj = {
+        id: id || ('m-' + Date.now()),
+        fecha: document.getElementById('mov-fecha').value,
+        tipo: document.getElementById('mov-tipo').value,
+        categoria: document.getElementById('mov-categoria').value,
+        descripcion: document.getElementById('mov-descripcion').value.trim(),
+        monto: parseGs(document.getElementById('mov-monto').value),
+        estado: document.getElementById('mov-estado').value
+      };
+      if (id) {
+        const idx = state.movimientos.findIndex(m => m.id === id);
+        if (idx >= 0) state.movimientos[idx] = obj;
+        showToast('Movimiento actualizado');
+      } else {
+        state.movimientos.push(obj);
+        showToast('Movimiento registrado');
+      }
+      saveState();
+      closeMovementModal();
+      renderDashboard();
+      renderMovimientos();
+    }
+
+    function editMovement(id) {
+      const m = state.movimientos.find(x => x.id === id);
+      if (m) openMovementModal(m);
+    }
+
+    function deleteMovement(id) {
+      const idx = state.movimientos.findIndex(x => x.id === id);
+      if (idx < 0) return;
+      lastDeletedMovement = state.movimientos.splice(idx, 1)[0];
+      saveState();
+      renderDashboard();
+      renderMovimientos();
+      showToast('Movimiento eliminado', () => {
+        if (lastDeletedMovement) {
+          state.movimientos.push(lastDeletedMovement);
+          lastDeletedMovement = null;
+          saveState();
+          renderDashboard();
+          renderMovimientos();
+        }
+      });
+    }
+
+    function loadSampleMovements() {
+      const m = state.currentMonth;
+      state.movimientos.push(
+        { id: 'ex-1-' + Date.now(), fecha: `${m}-05`, tipo: 'Ingreso', categoria: 'Salario', descripcion: 'Salario mensual (ejemplo)', monto: 3044000, estado: 'Pagado' },
+        { id: 'ex-2-' + Date.now(), fecha: `${m}-10`, tipo: 'Gasto', categoria: 'Comida', descripcion: 'Supermercado (ejemplo)', monto: 120000, estado: 'Pagado' }
+      );
+      saveState();
+      renderDashboard();
+      renderMovimientos();
+      showToast('Se cargaron 2 movimientos de ejemplo');
+    }
+
+    function clearAllMovements() {
+      if (state.movimientos.length === 0) return;
+      const backup = [...state.movimientos];
+      state.movimientos = [];
+      saveState();
+      renderDashboard();
+      renderMovimientos();
+      showToast('Lista vaciada', () => {
+        state.movimientos = backup;
+        saveState();
+        renderDashboard();
+        renderMovimientos();
+      });
+    }
+
+    function exportCSV() {
+      const headers = ['Fecha', 'Tipo', 'Categoría', 'Descripción', 'Monto', 'Estado'];
+      const rows = state.movimientos.map(m => [m.fecha, m.tipo, m.categoria, `"${(m.descripcion || '').replace(/"/g, '""')}"`, m.monto, m.estado].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MiPOA_2027_Movimientos.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exportado');
+    }
+
+    // =========================================================================
+    // 7. PRESUPUESTO POA
+    // =========================================================================
+    function setHorasExtrasScenario(sc) {
+      state.heScenario = sc;
+      const pct = sc === 'conservador' ? 0.70 : sc === 'optimista' ? 1.00 : 0.83;
+      const neto = Math.round(HE_BASE_BRUTA * pct * 0.84);
+      const item = state.poa.find(p => p.categoria === 'Horas Extras');
+      if (item) item.monto = neto;
+      saveState();
+      renderPOA();
+      showToast(`Escenario Horas Extras: ${sc} (${formatGs(neto)})`);
+    }
+
+    function updatePoaAmount(categoria, rawVal) {
+      const item = state.poa.find(p => p.categoria === categoria);
+      if (!item) return;
+      item.monto = parseGs(rawVal);
+      saveState();
+      updatePoaTotals();
+    }
+
+    function updatePoaTotals() {
+      const ing = state.poa.filter(p => p.tipo === 'Ingreso').reduce((a, b) => a + b.monto, 0);
+      const gas = state.poa.filter(p => p.tipo === 'Gasto').reduce((a, b) => a + b.monto, 0);
+      const bal = ing - gas;
+      document.getElementById('poa-total-ingresos').textContent = formatGs(ing);
+      document.getElementById('poa-total-gastos').textContent = formatGs(gas);
+      document.getElementById('poa-total-balance').textContent = formatGs(bal);
+      document.getElementById('poa-total-balance').className = `text-xl font-extrabold mt-1 ${bal >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+    }
+
+    function renderPOA() {
+      ['conservador', 'realista', 'optimista'].forEach(sc => {
+        const btn = document.getElementById('btn-sc-' + sc);
+        const active = state.heScenario === sc;
+        btn.className = `sc-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+          active ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+
+      const renderRow = p => `
+        <div class="px-5 py-3 flex items-center justify-between gap-3">
+          <span class="text-sm font-medium">${p.categoria}</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400 font-semibold">Gs.</span>
+            <input type="text" value="${String(p.monto).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}"
+              oninput="formatInputMiles(this); updatePoaAmount('${p.categoria}', this.value)"
+              class="w-28 text-right font-bold text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>`;
+
+      document.getElementById('poa-ingresos-list').innerHTML = state.poa.filter(p => p.tipo === 'Ingreso').map(renderRow).join('');
+      document.getElementById('poa-gastos-list').innerHTML = state.poa.filter(p => p.tipo === 'Gasto').map(renderRow).join('');
+      updatePoaTotals();
+    }
+
+    // =========================================================================
+    // 8. RETO 52 SEMANAS
+    // =========================================================================
+    function toggleRetoWeek(nro) {
+      const w = state.reto.find(r => r.nro === nro);
+      if (!w) return;
+      if (w.estado === 'Completado') {
+        w.estado = 'Pendiente';
+        w.fechaCumplimiento = '';
+      } else {
+        w.estado = 'Completado';
+        w.fechaCumplimiento = new Date().toISOString().split('T')[0];
+      }
+      saveState();
+      renderReto();
+      renderDashboard();
+      showToast(`Semana ${nro}: ${w.estado}`);
+    }
+
+    function applyModoBolsa() {
+      let bolsa = parseGs(document.getElementById('bolsa-amount').value);
+      if (bolsa <= 0) { showToast('Ingresa un monto mayor a 0'); return; }
+      let count = 0;
+      const today = new Date().toISOString().split('T')[0];
+      for (const w of state.reto) {
+        if (w.estado === 'Pendiente' && bolsa >= w.monto) {
+          w.estado = 'Completado';
+          w.fechaCumplimiento = today;
+          bolsa -= w.monto;
+          count++;
+        }
+      }
+      document.getElementById('bolsa-amount').value = '';
+      saveState();
+      renderReto();
+      renderDashboard();
+      showToast(count > 0 ? `Modo Bolsa cubrió ${count} semana(s). Sobrante: ${formatGs(bolsa)}` : 'El monto no alcanza para la próxima semana pendiente');
+    }
+
+    function renderReto() {
+      const stats = getRetoStats();
+      document.getElementById('reto-total-saved').textContent = formatGs(stats.saved);
+      document.getElementById('reto-remaining').textContent = formatGs(stats.remaining);
+      document.getElementById('reto-progress-pct').textContent = stats.pct.toFixed(1).replace('.', ',') + '%';
+      document.getElementById('reto-streak').textContent = `${stats.streak} semanas`;
+      document.getElementById('reto-progress-bar').style.width = `${Math.min(stats.pct, 100)}%`;
+
+      document.getElementById('reto-grid').innerHTML = state.reto.map(w => {
+        const done = w.estado === 'Completado';
+        return `
+          <button onclick="toggleRetoWeek(${w.nro})" class="text-left p-3.5 rounded-2xl border transition active:scale-95 cursor-pointer ${
+            done
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100'
+              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+          }">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold">Sem. ${w.nro}</span>
+              <span class="text-xs">${done ? '✅' : '⏳'}</span>
+            </div>
+            <p class="text-sm font-extrabold">${formatGs(w.monto)}</p>
+            <p class="text-[11px] opacity-70 mt-0.5">${formatDateShort(w.fechaProgramada)}</p>
+          </button>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. CONFIGURACIÓN, GOOGLE SHEETS Y RESPALDOS
+    // =========================================================================
+    function renderConfig() {
+      document.getElementById('sheets-url-input').value = state.sheetsUrl || '';
+      document.getElementById('code-gs-block').textContent = CODE_GS_CONTENT;
+      updateBadges();
+    }
+
+    function saveAndTestSheetsUrl() {
+      const url = document.getElementById('sheets-url-input').value.trim();
+      state.sheetsUrl = url;
+      saveState();
+      if (!url) { showToast('URL eliminada. Volviste a Modo local.'); return; }
+      if (!url.endsWith('/exec')) {
+        showToast('Aviso: la URL de Apps Script debe terminar en /exec');
+        return;
+      }
+      syncPullFromSheets();
+    }
+
+    async function syncPullFromSheets() {
+      if (!state.sheetsUrl) { showToast('Primero pega tu URL /exec'); return; }
+      showToast('Sincronizando desde Google Sheets...');
+      try {
+        const res = await fetch(state.sheetsUrl);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Respuesta inválida');
+        if (Array.isArray(data.movimientos)) state.movimientos = data.movimientos;
+        if (Array.isArray(data.poa) && data.poa.length) state.poa = data.poa;
+        if (Array.isArray(data.reto) && data.reto.length === 52) state.reto = data.reto;
+        saveState();
+        renderDashboard();
+        showToast('Datos sincronizados desde Google Sheets ✓');
+      } catch (err) {
+        showToast('Error al leer Sheets: verifica permisos Cualquier usuario');
+        console.error(err);
+      }
+    }
+
+    async function syncPushToSheets() {
+      if (!state.sheetsUrl) { showToast('Primero pega tu URL /exec'); return; }
+      showToast('Subiendo datos a Google Sheets...');
+      try {
+        const res = await fetch(state.sheetsUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            movimientos: state.movimientos,
+            poa: state.poa,
+            reto: state.reto
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Error al guardar');
+        showToast('Datos subidos a Google Sheets ✓');
+      } catch (err) {
+        showToast('Error al subir: revisa tu implementación de Apps Script');
+        console.error(err);
+      }
+    }
+
+    function copyCodeGs() {
+      const ta = document.createElement('textarea');
+      ta.value = CODE_GS_CONTENT;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Código Code.gs copiado al portapapeles');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadBackupJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MiPOA_2027_Respaldo_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON descargado');
+    }
+
+    function restoreBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && typeof parsed === 'object') {
+            state = { ...state, ...parsed };
+            saveState();
+            navigate('dashboard');
+            showToast('Respaldo restaurado correctamente');
+          }
+        } catch (err) {
+          showToast('El archivo JSON no es válido');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Atajo de teclado "N" para nuevo movimiento
+    document.addEventListener('keydown', e => {
+      if (e.key.toLowerCase() === 'n' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        openMovementModal();
+      }
+      if (e.key === 'Escape') closeMovementModal();
+    });
+
+    // INICIALIZACIÓN
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      const savedTheme = localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      applyTheme(savedTheme);
+      document.getElementById('global-month-select').value = state.currentMonth;
+      updateBadges();
+      navigate('dashboard');
+    });
+  </script>
+</body>
+</html>
